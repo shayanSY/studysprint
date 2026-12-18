@@ -18,22 +18,29 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import type { DashboardMetrics, SmartAlert, StudySession } from '../types';
+import type { DashboardMetrics, ExamItem, SmartAlert, StudySession } from '../types';
+import type { ExamInsight } from '../lib/analytics';
 import {
   formatDuration,
   formatHoursCompact,
   formatShortDate,
 } from '../lib/dateUtils';
 import { SmartAlertsPanel } from './SmartAlertsPanel';
+import { ExamCountdownCard } from './ExamCountdownCard';
 import { SessionItem } from './SessionItem';
 
 interface DashboardViewProps {
   userName: string;
   metrics: DashboardMetrics;
+  examInsights: ExamInsight[];
   recentSessions: StudySession[];
   onEditName: () => void;
   onEditGoal: () => void;
   onOpenTimer: () => void;
+  onOpenNotifications: () => void;
+  onAddExam: () => void;
+  onEditExam: (exam: ExamItem) => void;
+  onDeleteExam: (exam: ExamItem) => void;
   onAlertAction: (alert: SmartAlert) => void;
   onLogSubject: (subject: string) => void;
   onViewHistory: () => void;
@@ -108,10 +115,15 @@ function DailyTooltip({
 export function DashboardView({
   userName,
   metrics,
+  examInsights,
   recentSessions,
   onEditName,
   onEditGoal,
   onOpenTimer,
+  onOpenNotifications,
+  onAddExam,
+  onEditExam,
+  onDeleteExam,
   onAlertAction,
   onLogSubject,
   onViewHistory,
@@ -169,7 +181,11 @@ export function DashboardView({
       </div>
 
       {/* Dynamic Smart Alerts (F6) */}
-      <SmartAlertsPanel alerts={metrics.alerts} onAlertAction={onAlertAction} />
+      <SmartAlertsPanel
+        alerts={metrics.alerts}
+        onAlertAction={onAlertAction}
+        onOpenNotifications={onOpenNotifications}
+      />
 
       {/* 3 Primary KPI Cards (F5) */}
       <section aria-label="Study summary" className="grid gap-4 sm:gap-5 lg:grid-cols-3">
@@ -346,6 +362,15 @@ export function DashboardView({
           )}
         </article>
       </section>
+
+      {/* Exam Countdown Section */}
+      <ExamCountdownCard
+        insights={examInsights}
+        onAddExam={onAddExam}
+        onEditExam={onEditExam}
+        onDeleteExam={onDeleteExam}
+        onStudySubject={onLogSubject}
+      />
 
       {/* Charts Grid */}
       <section aria-label="Study charts" className="grid gap-5 lg:grid-cols-12">

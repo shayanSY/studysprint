@@ -4,9 +4,14 @@ import type { SmartAlert } from '../types';
 interface SmartAlertsPanelProps {
   alerts: SmartAlert[];
   onAlertAction: (alert: SmartAlert) => void;
+  onOpenNotifications?: () => void;
 }
 
-export function SmartAlertsPanel({ alerts, onAlertAction }: SmartAlertsPanelProps) {
+export function SmartAlertsPanel({
+  alerts,
+  onAlertAction,
+  onOpenNotifications,
+}: SmartAlertsPanelProps) {
   if (alerts.length === 0) return null;
 
   const getToneStyles = (tone: SmartAlert['tone']) => {
@@ -41,7 +46,7 @@ export function SmartAlertsPanel({ alerts, onAlertAction }: SmartAlertsPanelProp
 
   return (
     <section aria-label="Smart Alerts" className="space-y-3">
-      <div className="flex items-center justify-between px-1">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-1">
         <div className="flex items-center gap-2">
           <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-[#2B3A4A] text-[#F7F4EE]">
             <BellRing className="h-3.5 w-3.5 text-[#E8A58F]" />
@@ -53,9 +58,19 @@ export function SmartAlertsPanel({ alerts, onAlertAction }: SmartAlertsPanelProp
             Live · Last 7 days
           </span>
         </div>
+        {onOpenNotifications && (
+          <button
+            type="button"
+            onClick={onOpenNotifications}
+            className="inline-flex cursor-pointer items-center gap-1 text-xs font-bold text-[#C26D53] hover:text-[#A6563E]"
+          >
+            Notification log
+            <ArrowRight className="h-3.5 w-3.5" />
+          </button>
+        )}
       </div>
 
-      <div className="grid gap-3.5 md:grid-cols-3">
+      <div className={`grid gap-3.5 ${alerts.length >= 4 ? 'md:grid-cols-2 lg:grid-cols-4' : 'md:grid-cols-3'}`}>
         {alerts.map((alert) => {
           const styles = getToneStyles(alert.tone);
           return (

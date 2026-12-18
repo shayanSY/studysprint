@@ -1,9 +1,16 @@
-import type { DashboardMetrics, SmartAlert, StudySession, SubjectStat } from '../types';
+import type {
+  DashboardMetrics,
+  ExamItem,
+  SmartAlert,
+  StudySession,
+  SubjectStat,
+} from '../types';
 import { getSubjectColor, INACTIVITY_ALERT_DAYS, normalizeSubjectKey } from './constants';
 import {
   addDays,
   daysBetween,
   formatDayLabel,
+  formatDuration,
   formatHours,
   formatHoursCompact,
   formatShortDate,
@@ -38,11 +45,87 @@ function calculateStreak(sessions: StudySession[], todayStr: string): number {
   return streak;
 }
 
+export interface ExamSubjectBreakdown {
+  subject: string;
+  totalMinutes: number;
+  weeklyMinutes: number;
+  avgConfidence: number | null;
+  sessionCount: number;
+  color: string;
+  isLeastStudied: boolean;
+}
+
+export interface ExamInsight {
+  exam: ExamItem;
+  daysLeft: number;
+  subjects: ExamSubjectBreakdown[];
+  leastStudied: ExamSubjectBreakdown;
+  mostStudied: ExamSubjectBreakdown;
+  totalExamMinutes: number;
+}
+
+export function computeExamInsights(
+  exams: ExamItem[],
+  subjectStats: SubjectStat[],
+  todayStr: string = getLocalDateString()
+): ExamInsight[] {
+  const statsByKey = new Map<string, SubjectStat>();
+  for (const s of subjectStats) {
+    statsByKey.set(s.key, s);
+  }
+
+  return [...exams]
+    .sort((a, b) => a.date.localeCompare(b.date))
+    .map((exam) => {
+      const daysLeft = daysBetween(todayStr, exam.date);
+      const rawSubjects = exam.subjects.map((subj) => {
+        const st = statsByKey.get(normalizeSubjectKey(subj));
+        return {
+          subject: subj,
+          totalMinutes: st?.totalMinutes ?? 0,
+          weeklyMinutes: st?.weeklyMinutes ?? 0,
+          avgConfidence: st ? st.avgConfidence : null,
+          sessionCount: st?.sessionCount ?? 0,
+          color: getSubjectColor(subj),
+          isLeastStudied: false,
+        };
+      });
+
+      const sortedAsc = [...rawSubjects].sort(
+        (a, b) => a.totalMinutes - b.totalMinutes || (a.avgConfidence ?? 0) - (b.avgConfidence ?? 0)
+      );
+      const least = sortedAsc[0];
+      const most = sortedAsc[sortedAsc.length - 1];
+
+      const subjects = rawSubjects.map((s) => ({
+        ...s,
+        isLeastStudied: rawSubjects.length > 1 && s.subject === least.subject && least.totalMinutes < most.totalMinutes,
+      }));
+
+      // If all subjects are 0 min, mark the first as least studied so user gets a nudge
+      if (rawSubjects.length > 0 && least.totalMinutes === 0 && most.totalMinutes === 0) {
+        subjects[0].isLeastStudied = true;
+      }
+
+      const totalExamMinutes = rawSubjects.reduce((sum, s) => sum + s.totalMinutes, 0);
+
+      return {
+        exam,
+        daysLeft,
+        subjects,
+        leastStudied: least,
+        mostStudied: most,
+        totalExamMinutes,
+      };
+    });
+}
+
 export function computeDashboardMetrics(
   sessions: StudySession[],
   goalHours: number,
   todayStr: string = getLocalDateString(),
-  userName: string = ''
+  userName: string = '',
+  exams: ExamItem[] = []
 ): DashboardMetrics {
   const { start: weekStartStr, end: weekEndStr, dates: weekDates } = getLast7DaysRange(todayStr);
   const weekDateSet = new Set(weekDates);
@@ -160,6 +243,8 @@ export function computeDashboardMetrics(
     };
   });
 
+  const examInsights = computeExamInsights(exams, subjectStats, todayStr);
+
   const alerts = buildSmartAlerts({
     sessions,
     subjectStats,
@@ -171,6 +256,7 @@ export function computeDashboardMetrics(
     progressPercent,
     todayStr,
     userName: userName.trim(),
+    examInsights,
   });
 
   return {
@@ -208,6 +294,7 @@ function buildSmartAlerts(params: {
   progressPercent: number;
   todayStr: string;
   userName: string;
+  examInsights: ExamInsight[];
 }): SmartAlert[] {
   const {
     sessions,
@@ -219,15 +306,50 @@ function buildSmartAlerts(params: {
     remainingHours,
     progressPercent,
     userName,
+    examInsights,
   } = params;
 
-  if (sessions.length === 0) return [];
+  if (sessions.length === 0 && examInsights.length === 0) return [];
 
   const first = userName ? userName.split(/\s+/)[0] : '';
   const lead = (sentence: string) =>
     first ? `${first}, ${sentence.charAt(0).toLowerCase()}${sentence.slice(1)}` : sentence;
 
   const alerts: SmartAlert[] = [];
+
+  // 0. Upcoming Exam Countdown alert (if an exam is upcoming)
+  const upcomingExam = examInsights.find((i) => i.daysLeft >= 0);
+  if (upcomingExam) {
+    const { exam, daysLeft, leastStudied, mostStudied } = upcomingExam;
+    const countdownLabel =
+      daysLeft === 0 ? 'today' : daysLeft === 1 ? 'tomorrow' : `in ${daysLeft} days`;
+    const msg =
+      leastStudied.totalMinutes === 0
+        ? first
+          ? `${first}, ${exam.name} is ${countdownLabel} — you haven’t studied ${leastStudied.subject} yet!`
+          : `${exam.name} is ${countdownLabel} — you haven’t studied ${leastStudied.subject} yet!`
+        : exam.subjects.length > 1 && leastStudied.totalMinutes < mostStudied.totalMinutes
+          ? first
+            ? `${first}, ${exam.name} is ${countdownLabel} — you’ve studied ${leastStudied.subject} the least (${formatDuration(leastStudied.totalMinutes)} vs ${mostStudied.subject} ${formatDuration(mostStudied.totalMinutes)}).`
+            : `${exam.name} is ${countdownLabel} — you’ve studied ${leastStudied.subject} the least (${formatDuration(leastStudied.totalMinutes)} vs ${mostStudied.subject} ${formatDuration(mostStudied.totalMinutes)}).`
+          : first
+            ? `${first}, ${exam.name} is ${countdownLabel} — ${formatDuration(upcomingExam.totalExamMinutes)} logged across exam subjects so far.`
+            : `${exam.name} is ${countdownLabel} — ${formatDuration(upcomingExam.totalExamMinutes)} logged across exam subjects so far.`;
+
+    alerts.push({
+      id: `exam-${exam.id}-${daysLeft}-${leastStudied.totalMinutes}`,
+      tone: daysLeft <= 7 ? 'terracotta' : 'navy',
+      category: 'exam',
+      title: daysLeft === 0 ? `${exam.name} Today` : `Exam in ${daysLeft}d`,
+      message: msg,
+      meta: `Prioritize ${leastStudied.subject} before ${formatShortDate(exam.date)}.`,
+      actionLabel: `Study ${leastStudied.subject}`,
+      actionType: 'log-subject',
+      actionSubject: leastStudied.subject,
+    });
+  }
+
+  if (sessions.length === 0) return alerts;
 
   // 1. Date-based inactivity alert (checks last 7 days / 3+ day gap)
   const overdueSubjects = [...subjectStats]

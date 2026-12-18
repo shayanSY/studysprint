@@ -1,28 +1,40 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type {
   ActiveTab,
   ActiveTimerState,
+  AppNotification,
   ConfidenceLevel,
+  ExamItem,
+  NotificationCategory,
   SmartAlert,
   StudySession,
   UserProfile,
 } from './types';
 import { normalizeSubjectKey } from './lib/constants';
-import { computeDashboardMetrics, sortSessionsNewestFirst } from './lib/analytics';
-import { getLocalDateString } from './lib/dateUtils';
+import {
+  computeDashboardMetrics,
+  computeExamInsights,
+  sortSessionsNewestFirst,
+} from './lib/analytics';
+import { formatDuration, getLocalDateString } from './lib/dateUtils';
 import { generateSampleSessions } from './lib/sampleData';
 import {
   DEFAULT_TIMER_STATE,
   loadCustomSubjects,
+  loadExams,
   loadGoalHours,
+  loadNotifications,
   loadSessions,
   loadTimerState,
   loadUserProfile,
   saveCustomSubjects,
+  saveExams,
   saveGoalHours,
+  saveNotifications,
   saveSessions,
   saveTimerState,
   saveUserProfile,
+  type BackupPayload,
 } from './lib/storage';
 import { Header } from './components/Header';
 import { EmptyState } from './components/EmptyState';
@@ -32,9 +44,19 @@ import { HistoryView } from './components/HistoryView';
 import { SessionModal } from './components/SessionModal';
 import { GoalModal } from './components/GoalModal';
 import { ProfileModal } from './components/ProfileModal';
+import { ExamModal } from './components/ExamModal';
+import { DataModal } from './components/DataModal';
+import { NotificationsDrawer } from './components/NotificationsDrawer';
 import { ConfirmModal } from './components/ConfirmModal';
 import { WalkthroughGuide, TOUR_STEPS } from './components/WalkthroughGuide';
 import { Toast } from './components/Toast';
+
+function makeId(prefix: string): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return `${prefix}-${crypto.randomUUID()}`;
+  }
+  return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+}
 
 export function App() {
   const [sessions, setSessions] = useState<StudySession[]>(() => loadSessions());
@@ -42,6 +64,8 @@ export function App() {
   const [customSubjects, setCustomSubjects] = useState<string[]>(() => loadCustomSubjects());
   const [profile, setProfile] = useState<UserProfile>(() => loadUserProfile());
   const [timer, setTimer] = useState<ActiveTimerState>(() => loadTimerState());
+  const [exams, setExams] = useState<ExamItem[]>(() => loadExams());
+  const [notifications, setNotifications] = useState<AppNotification[]>(() => loadNotifications());
   const [tickNow, setTickNow] = useState<number>(() => Date.now());
 
   const [activeTab, setActiveTab] = useState<ActiveTab>('dashboard');
@@ -52,31 +76,61 @@ export function App() {
   const [tourUsedTempData, setTourUsedTempData] = useState(false);
   const preTourSessionsRef = useRef<StudySession[] | null>(null);
 
-  // Modals
+  // Modals & Drawers
   const [sessionModalOpen, setSessionModalOpen] = useState(false);
   const [editingSession, setEditingSession] = useState<StudySession | null>(null);
   const [prefillSubject, setPrefillSubject] = useState<string | undefined>(undefined);
   const [goalModalOpen, setGoalModalOpen] = useState(false);
   const [profileModalOpen, setProfileModalOpen] = useState(false);
+  const [examModalOpen, setExamModalOpen] = useState(false);
+  const [editingExam, setEditingExam] = useState<ExamItem | null>(null);
+  const [dataModalOpen, setDataModalOpen] = useState(false);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
 
   const [pendingDelete, setPendingDelete] = useState<StudySession | null>(null);
-  const [confirmClearAll, setConfirmClearAll] = useState(false);
+  const [pendingExamDelete, setPendingExamDelete] = useState<ExamItem | null>(null);
 
   const [toast, setToast] = useState<{ message: string; tone: 'sage' | 'navy' } | null>(null);
   const toastTimerRef = useRef<number | null>(null);
 
   const firstName = profile.name ? profile.name.split(/\s+/)[0] : '';
 
-  const showToast = (message: string, tone: 'sage' | 'navy' = 'navy') => {
+  const showToast = useCallback((message: string, tone: 'sage' | 'navy' = 'navy') => {
     setToast({ message, tone });
     if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
     toastTimerRef.current = window.setTimeout(() => setToast(null), 3200);
-  };
+  }, []);
+
+  const pushNotification = useCallback(
+    (entry: {
+      dedupeKey?: string;
+      category: NotificationCategory;
+      tone: AppNotification['tone'];
+      title: string;
+      message: string;
+    }) => {
+      setNotifications((prev) => {
+        if (entry.dedupeKey && prev.some((n) => n.dedupeKey === entry.dedupeKey)) {
+          return prev;
+        }
+        const next: AppNotification = {
+          id: makeId('notif'),
+          dedupeKey: entry.dedupeKey,
+          timestamp: Date.now(),
+          category: entry.category,
+          tone: entry.tone,
+          title: entry.title,
+          message: entry.message,
+          read: false,
+        };
+        return [next, ...prev].slice(0, 60);
+      });
+    },
+    []
+  );
 
   // Persist to browser localStorage
   useEffect(() => {
-    // When running a temporary walkthrough with sample data, avoid overwriting
-    // the user's real saved data until they choose "Keep Sample Data".
     if (tourOpen && tourUsedTempData) return;
     saveSessions(sessions);
   }, [sessions, tourOpen, tourUsedTempData]);
@@ -96,6 +150,15 @@ export function App() {
   useEffect(() => {
     saveTimerState(timer);
   }, [timer]);
+
+  useEffect(() => {
+    saveExams(exams);
+  }, [exams]);
+
+  useEffect(() => {
+    if (tourOpen && tourUsedTempData) return;
+    saveNotifications(notifications);
+  }, [notifications, tourOpen, tourUsedTempData]);
 
   // Live ticker when stopwatch is running
   useEffect(() => {
@@ -122,8 +185,68 @@ export function App() {
   const todayStr = getLocalDateString();
 
   const metrics = useMemo(
-    () => computeDashboardMetrics(sessions, goalHours, todayStr, profile.name),
-    [sessions, goalHours, todayStr, profile.name]
+    () => computeDashboardMetrics(sessions, goalHours, todayStr, profile.name, exams),
+    [sessions, goalHours, todayStr, profile.name, exams]
+  );
+
+  const examInsights = useMemo(
+    () => computeExamInsights(exams, metrics.subjectStats, todayStr),
+    [exams, metrics.subjectStats, todayStr]
+  );
+
+  // Sync smart alerts & streak milestones into the saved Notification Log (deduped by day + alert id)
+  useEffect(() => {
+    if (sessions.length === 0 && exams.length === 0) return;
+
+    const toAdd: AppNotification[] = [];
+    for (const alert of metrics.alerts) {
+      const cat: NotificationCategory =
+        alert.category === 'exam'
+          ? 'exam'
+          : alert.category === 'goal'
+            ? 'goal'
+            : alert.category === 'confidence'
+              ? 'confidence'
+              : 'reminder';
+      const dedupeKey = `${todayStr}:${alert.id}`;
+      toAdd.push({
+        id: makeId('notif'),
+        dedupeKey,
+        timestamp: Date.now(),
+        category: cat,
+        tone: alert.tone,
+        title: alert.title,
+        message: alert.message,
+        read: false,
+      });
+    }
+
+    if (metrics.currentStreak >= 2) {
+      toAdd.push({
+        id: makeId('notif'),
+        dedupeKey: `${todayStr}:streak-${metrics.currentStreak}`,
+        timestamp: Date.now(),
+        category: 'streak',
+        tone: 'sage',
+        title: `${metrics.currentStreak}-Day Study Streak!`,
+        message: firstName
+          ? `Awesome consistency, ${firstName}! You’ve studied ${metrics.currentStreak} days in a row.`
+          : `Awesome consistency! You’ve studied ${metrics.currentStreak} days in a row.`,
+        read: false,
+      });
+    }
+
+    setNotifications((prev) => {
+      const existingKeys = new Set(prev.map((n) => n.dedupeKey).filter(Boolean));
+      const fresh = toAdd.filter((item) => item.dedupeKey && !existingKeys.has(item.dedupeKey));
+      if (fresh.length === 0) return prev;
+      return [...fresh.reverse(), ...prev].slice(0, 60);
+    });
+  }, [metrics.alerts, metrics.currentStreak, sessions.length, exams.length, todayStr, firstName]);
+
+  const unreadCount = useMemo(
+    () => notifications.filter((n) => !n.read).length,
+    [notifications]
   );
 
   // Onboarding handlers
@@ -171,6 +294,7 @@ export function App() {
     setTourUsedTempData(false);
     preTourSessionsRef.current = null;
     saveSessions(sessions);
+    saveNotifications(notifications);
     setActiveTab('dashboard');
     showToast(
       firstName
@@ -187,6 +311,10 @@ export function App() {
     preTourSessionsRef.current = null;
     setSessions(restored);
     saveSessions(restored);
+    if (restored.length === 0) {
+      setNotifications([]);
+      saveNotifications([]);
+    }
     setActiveTab('dashboard');
     showToast('Ready for a fresh start!', 'navy');
   };
@@ -212,16 +340,21 @@ export function App() {
     setSessionModalOpen(true);
   };
 
-  const handleSaveSession = (payload: {
-    id?: string;
-    date: string;
-    subject: string;
-    topic: string;
-    minutes: number;
-    confidence: ConfidenceLevel;
-  }) => {
+  const handleSaveSession = (
+    payload: {
+      id?: string;
+      date: string;
+      subject: string;
+      topic: string;
+      minutes: number;
+      confidence: ConfidenceLevel;
+    },
+    source: 'manual' | 'timer' = 'manual'
+  ) => {
     const now = Date.now();
     const nameSuffix = firstName ? `, ${firstName}` : '';
+    const topicPart = payload.topic ? ` · ${payload.topic}` : '';
+
     if (payload.id) {
       setSessions((prev) =>
         prev.map((s) =>
@@ -238,15 +371,16 @@ export function App() {
             : s
         )
       );
+      pushNotification({
+        category: 'session',
+        tone: 'navy',
+        title: `Updated ${payload.subject}`,
+        message: `Edited ${payload.subject}${topicPart} (${formatDuration(payload.minutes)}, confidence ${payload.confidence}/5).`,
+      });
       showToast(`Updated ${payload.subject} session${nameSuffix}`, 'sage');
     } else {
-      const id =
-        typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
-          ? crypto.randomUUID()
-          : `session-${now}-${Math.random().toString(36).slice(2, 8)}`;
-
       const created: StudySession = {
-        id,
+        id: makeId('session'),
         date: payload.date,
         subject: payload.subject,
         topic: payload.topic,
@@ -256,7 +390,13 @@ export function App() {
         updatedAt: now,
       };
       setSessions((prev) => [created, ...prev]);
-      showToast(`Logged ${payload.minutes} min of ${payload.subject}${nameSuffix}!`, 'sage');
+      pushNotification({
+        category: 'session',
+        tone: 'sage',
+        title: source === 'timer' ? `Timer completed · ${payload.subject}` : `Studied ${payload.subject}`,
+        message: `Logged ${formatDuration(payload.minutes)} of ${payload.subject}${topicPart} — confidence ${payload.confidence}/5.`,
+      });
+      showToast(`Logged ${formatDuration(payload.minutes)} of ${payload.subject}${nameSuffix}!`, 'sage');
     }
   };
 
@@ -317,7 +457,7 @@ export function App() {
     minutes: number;
     confidence: ConfidenceLevel;
   }) => {
-    handleSaveSession(payload);
+    handleSaveSession(payload, 'timer');
     setTimer((prev) => ({
       ...DEFAULT_TIMER_STATE,
       subject: prev.subject,
@@ -328,13 +468,54 @@ export function App() {
 
   const handleSwitchToTimer = (subject: string, topic: string) => {
     setSessionModalOpen(false);
-    setTimer((prev) =>
-      prev.status === 'idle' ? { ...prev, subject, topic } : prev
-    );
+    setTimer((prev) => (prev.status === 'idle' ? { ...prev, subject, topic } : prev));
     setActiveTab('timer');
   };
 
-  // Delete / clear
+  // Exam handlers
+  const handleSaveExam = (payload: {
+    id?: string;
+    name: string;
+    date: string;
+    subjects: string[];
+  }) => {
+    if (payload.id) {
+      setExams((prev) =>
+        prev.map((e) =>
+          e.id === payload.id
+            ? { ...e, name: payload.name, date: payload.date, subjects: payload.subjects }
+            : e
+        )
+      );
+      showToast(`Updated ${payload.name}`, 'sage');
+    } else {
+      const created: ExamItem = {
+        id: makeId('exam'),
+        name: payload.name,
+        date: payload.date,
+        subjects: payload.subjects,
+        createdAt: Date.now(),
+      };
+      setExams((prev) => [...prev, created]);
+      pushNotification({
+        category: 'exam',
+        tone: 'navy',
+        title: `Exam added · ${payload.name}`,
+        message: `Counting down to ${payload.date} covering ${payload.subjects.join(', ')}.`,
+      });
+      showToast(`Added exam countdown: ${payload.name}`, 'sage');
+    }
+  };
+
+  const handleConfirmExamDelete = () => {
+    if (!pendingExamDelete) return;
+    const name = pendingExamDelete.name;
+    setExams((prev) => prev.filter((e) => e.id !== pendingExamDelete.id));
+    setPendingExamDelete(null);
+    showToast(`Deleted ${name}`, 'navy');
+  };
+
+  // Delete / Import / Export handlers
   const handleConfirmDelete = () => {
     if (!pendingDelete) return;
     const label = pendingDelete.subject;
@@ -343,11 +524,56 @@ export function App() {
     showToast(`Deleted ${label} session`, 'navy');
   };
 
-  const handleConfirmClearAll = () => {
+  const handleDeleteAllData = () => {
     setSessions([]);
-    setConfirmClearAll(false);
+    setExams([]);
+    setNotifications([]);
+    setCustomSubjects([]);
+    saveSessions([]);
+    saveExams([]);
+    saveNotifications([]);
+    saveCustomSubjects([]);
     setActiveTab('dashboard');
-    showToast('Cleared all saved study sessions', 'navy');
+    showToast('Deleted all saved data from this browser', 'navy');
+  };
+
+  const handleImportBackup = (data: BackupPayload, mode: 'replace' | 'merge') => {
+    if (mode === 'replace') {
+      setSessions(data.sessions);
+      setExams(data.exams);
+      setNotifications(data.notifications);
+      setCustomSubjects(data.customSubjects);
+      setGoalHours(data.goalHours);
+      if (data.profile.name) {
+        setProfile({ name: data.profile.name, onboardingDone: true });
+      } else {
+        setProfile((prev) => ({ ...prev, onboardingDone: true }));
+      }
+      showToast(`Restored ${data.sessions.length} sessions & ${data.exams.length} exams!`, 'sage');
+    } else {
+      setSessions((prev) => {
+        const ids = new Set(prev.map((s) => s.id));
+        const additions = data.sessions.filter((s) => !ids.has(s.id));
+        return [...additions, ...prev];
+      });
+      setExams((prev) => {
+        const ids = new Set(prev.map((e) => e.id));
+        const additions = data.exams.filter((e) => !ids.has(e.id));
+        return [...prev, ...additions];
+      });
+      setCustomSubjects((prev) => {
+        const keys = new Set(prev.map((s) => normalizeSubjectKey(s)));
+        const additions = data.customSubjects.filter((s) => !keys.has(normalizeSubjectKey(s)));
+        return [...prev, ...additions];
+      });
+      setNotifications((prev) => {
+        const ids = new Set(prev.map((n) => n.id));
+        const additions = data.notifications.filter((n) => !ids.has(n.id));
+        return [...additions, ...prev].slice(0, 60);
+      });
+      showToast(`Merged backup data (${data.sessions.length} sessions checked)`, 'sage');
+    }
+    setActiveTab('dashboard');
   };
 
   const handleAddCustomSubject = (name: string) => {
@@ -361,6 +587,12 @@ export function App() {
 
   const handleSaveGoal = (hours: number) => {
     setGoalHours(hours);
+    pushNotification({
+      category: 'goal',
+      tone: 'navy',
+      title: 'Weekly goal updated',
+      message: `Your study target is now ${hours} hours per week.`,
+    });
     showToast(`Weekly goal set to ${hours} hours`, 'sage');
   };
 
@@ -376,12 +608,41 @@ export function App() {
       setGoalModalOpen(true);
       return;
     }
+    if (alert.actionType === 'open-exams') {
+      setEditingExam(null);
+      setExamModalOpen(true);
+      return;
+    }
     if (alert.actionType === 'log-subject' && alert.actionSubject) {
       openAddModal(alert.actionSubject);
       return;
     }
     openAddModal();
   };
+
+  const handleMarkAllRead = () => {
+    setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+  };
+
+  const handleClearNotifications = () => {
+    setNotifications([]);
+    showToast('Cleared notification log', 'navy');
+  };
+
+  const backupData: BackupPayload = useMemo(
+    () => ({
+      app: 'Study Sprint',
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      profile,
+      goalHours,
+      customSubjects,
+      sessions,
+      exams,
+      notifications,
+    }),
+    [profile, goalHours, customSubjects, sessions, exams, notifications]
+  );
 
   const shortTimerLabel = formatClock(elapsedMs);
 
@@ -392,6 +653,9 @@ export function App() {
         onTabChange={setActiveTab}
         onAddSession={() => openAddModal()}
         onStartTour={handleStartTour}
+        onOpenNotifications={() => setNotificationsOpen(true)}
+        onOpenDataModal={() => setDataModalOpen(true)}
+        unreadNotifications={unreadCount}
         totalSessions={sessions.length}
         streak={metrics.currentStreak}
         timerRunning={timer.status === 'running'}
@@ -413,7 +677,7 @@ export function App() {
             onDiscard={handleTimerDiscard}
             onCompleteSession={handleTimerComplete}
           />
-        ) : sessions.length === 0 ? (
+        ) : sessions.length === 0 && exams.length === 0 ? (
           <EmptyState
             userName={profile.name}
             onboardingDone={profile.onboardingDone}
@@ -431,10 +695,21 @@ export function App() {
           <DashboardView
             userName={profile.name}
             metrics={metrics}
+            examInsights={examInsights}
             recentSessions={sortedSessions.slice(0, 3)}
             onEditName={() => setProfileModalOpen(true)}
             onEditGoal={() => setGoalModalOpen(true)}
             onOpenTimer={() => setActiveTab('timer')}
+            onOpenNotifications={() => setNotificationsOpen(true)}
+            onAddExam={() => {
+              setEditingExam(null);
+              setExamModalOpen(true);
+            }}
+            onEditExam={(exam) => {
+              setEditingExam(exam);
+              setExamModalOpen(true);
+            }}
+            onDeleteExam={(exam) => setPendingExamDelete(exam)}
             onAlertAction={handleAlertAction}
             onLogSubject={(subject) => openAddModal(subject)}
             onViewHistory={() => setActiveTab('history')}
@@ -446,7 +721,7 @@ export function App() {
             sessions={sortedSessions}
             onEditSession={openEditModal}
             onDeleteSession={(s) => setPendingDelete(s)}
-            onClearAll={() => setConfirmClearAll(true)}
+            onOpenDataModal={() => setDataModalOpen(true)}
           />
         )}
       </main>
@@ -455,6 +730,16 @@ export function App() {
       <footer className="hidden border-t border-[#DCD4C6]/60 py-5 text-center text-xs text-[#736B5E] md:block">
         Study Sprint · Saved locally in your browser · No account or server required
       </footer>
+
+      {/* Notifications Column Drawer */}
+      <NotificationsDrawer
+        open={notificationsOpen}
+        notifications={notifications}
+        metrics={metrics}
+        onMarkAllRead={handleMarkAllRead}
+        onClearNotifications={handleClearNotifications}
+        onClose={() => setNotificationsOpen(false)}
+      />
 
       {/* Interactive Walkthrough Guide Overlay */}
       {tourOpen && (
@@ -476,7 +761,7 @@ export function App() {
         initialSubject={prefillSubject}
         customSubjects={customSubjects}
         onAddCustomSubject={handleAddCustomSubject}
-        onSave={handleSaveSession}
+        onSave={(payload) => handleSaveSession(payload, 'manual')}
         onSwitchToTimer={handleSwitchToTimer}
         onClose={() => setSessionModalOpen(false)}
       />
@@ -495,6 +780,23 @@ export function App() {
         onClose={() => setProfileModalOpen(false)}
       />
 
+      <ExamModal
+        open={examModalOpen}
+        editingExam={editingExam}
+        customSubjects={customSubjects}
+        onAddCustomSubject={handleAddCustomSubject}
+        onSave={handleSaveExam}
+        onClose={() => setExamModalOpen(false)}
+      />
+
+      <DataModal
+        open={dataModalOpen}
+        backupData={backupData}
+        onImport={handleImportBackup}
+        onDeleteAll={handleDeleteAllData}
+        onClose={() => setDataModalOpen(false)}
+      />
+
       <ConfirmModal
         open={pendingDelete !== null}
         title="Delete session?"
@@ -509,12 +811,16 @@ export function App() {
       />
 
       <ConfirmModal
-        open={confirmClearAll}
-        title="Clear all saved data?"
-        description="This permanently removes all study sessions stored in your browser. You can always load sample data or start logging fresh sessions right after."
-        confirmLabel="Clear Everything"
-        onConfirm={handleConfirmClearAll}
-        onCancel={() => setConfirmClearAll(false)}
+        open={pendingExamDelete !== null}
+        title="Delete exam countdown?"
+        description={
+          pendingExamDelete
+            ? `Remove "${pendingExamDelete.name}" (${pendingExamDelete.date}) from your exam countdowns?`
+            : ''
+        }
+        confirmLabel="Delete Exam"
+        onConfirm={handleConfirmExamDelete}
+        onCancel={() => setPendingExamDelete(null)}
       />
 
       {toast && <Toast message={toast.message} tone={toast.tone} />}

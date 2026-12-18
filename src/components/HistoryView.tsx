@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Calendar, Filter, RotateCcw, Search, Trash2, X } from 'lucide-react';
+import { Calendar, Database, Filter, RotateCcw, Search, X } from 'lucide-react';
 import type { DateRangePreset, HistoryFilters, StudySession } from '../types';
 import { normalizeSubjectKey } from '../lib/constants';
 import { addDays, formatDuration, getLocalDateString } from '../lib/dateUtils';
@@ -9,7 +9,7 @@ interface HistoryViewProps {
   sessions: StudySession[];
   onEditSession: (session: StudySession) => void;
   onDeleteSession: (session: StudySession) => void;
-  onClearAll: () => void;
+  onOpenDataModal: () => void;
 }
 
 const DEFAULT_FILTERS: HistoryFilters = {
@@ -31,7 +31,7 @@ export function HistoryView({
   sessions,
   onEditSession,
   onDeleteSession,
-  onClearAll,
+  onOpenDataModal,
 }: HistoryViewProps) {
   const [filters, setFilters] = useState<HistoryFilters>(DEFAULT_FILTERS);
   const todayStr = getLocalDateString();
@@ -102,16 +102,14 @@ export function HistoryView({
           </p>
         </div>
 
-        {sessions.length > 0 && (
-          <button
-            type="button"
-            onClick={onClearAll}
-            className="neu-btn flex cursor-pointer items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold text-[#A6563E]"
-          >
-            <Trash2 className="h-3.5 w-3.5" />
-            Clear all data
-          </button>
-        )}
+        <button
+          type="button"
+          onClick={onOpenDataModal}
+          className="neu-btn flex cursor-pointer items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold text-[#2B3A4A]"
+        >
+          <Database className="h-3.5 w-3.5 text-[#5F8467]" />
+          Backup / Data
+        </button>
       </div>
 
       {/* Filters Panel (F4) */}

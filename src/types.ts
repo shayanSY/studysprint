@@ -64,15 +64,44 @@ export interface SubjectStat {
 
 export type AlertTone = 'terracotta' | 'sage' | 'navy';
 
+export interface ExamItem {
+  id: string;
+  name: string;
+  /** Local calendar date in YYYY-MM-DD format */
+  date: string;
+  subjects: string[];
+  createdAt: number;
+}
+
+export type NotificationCategory =
+  | 'session'
+  | 'reminder'
+  | 'goal'
+  | 'streak'
+  | 'confidence'
+  | 'exam';
+
+export interface AppNotification {
+  id: string;
+  /** Unique dedupe key for recurring automatic reminders */
+  dedupeKey?: string;
+  timestamp: number;
+  category: NotificationCategory;
+  tone: AlertTone;
+  title: string;
+  message: string;
+  read: boolean;
+}
+
 export interface SmartAlert {
   id: string;
   tone: AlertTone;
-  category: 'inactivity' | 'goal' | 'confidence' | 'positive';
+  category: 'inactivity' | 'goal' | 'confidence' | 'exam' | 'positive';
   title: string;
   message: string;
   meta: string;
   actionLabel?: string;
-  actionType?: 'log-subject' | 'log-any' | 'edit-goal';
+  actionType?: 'log-subject' | 'log-any' | 'edit-goal' | 'open-exams';
   actionSubject?: string;
 }
 

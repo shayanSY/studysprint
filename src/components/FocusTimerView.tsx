@@ -63,9 +63,8 @@ export function FocusTimerView({
   const [showCustomInput, setShowCustomInput] = useState(false);
   const [customInput, setCustomInput] = useState('');
   const [showCheckIn, setShowCheckIn] = useState(false);
-  const [checkInMinutes, setCheckInMinutes] = useState('1');
+  const [capturedMs, setCapturedMs] = useState(0);
   const [checkInConfidence, setCheckInConfidence] = useState<ConfidenceLevel>(3);
-  const [checkInError, setCheckInError] = useState('');
   const [wasRunningBeforeStop, setWasRunningBeforeStop] = useState(false);
 
   const firstName = userName ? userName.split(/\s+/)[0] : '';
@@ -101,14 +100,9 @@ export function FocusTimerView({
   const handleStopClick = () => {
     const isRunning = timer.status === 'running';
     setWasRunningBeforeStop(isRunning);
+    setCapturedMs(elapsedMs);
     if (isRunning) onPause();
-    const roundedMinutes = Math.min(
-      MAX_MINUTES_PER_SESSION,
-      Math.max(1, Math.round(elapsedMs / 60000))
-    );
-    setCheckInMinutes(String(roundedMinutes));
     setCheckInConfidence(3);
-    setCheckInError('');
     setShowCheckIn(true);
   };
 
@@ -117,17 +111,18 @@ export function FocusTimerView({
     if (wasRunningBeforeStop) onResume();
   };
 
+  const exactMinutes = Math.min(
+    MAX_MINUTES_PER_SESSION,
+    Math.max(1, Math.floor(capturedMs / 60000))
+  );
+  const wasRoundedFromSeconds = capturedMs < 60000;
+
   const handleSaveCheckIn = () => {
-    const parsed = Number(checkInMinutes.trim());
-    if (!Number.isFinite(parsed) || parsed <= 0 || parsed > MAX_MINUTES_PER_SESSION) {
-      setCheckInError(`Please enter between 1 and ${MAX_MINUTES_PER_SESSION} minutes.`);
-      return;
-    }
     onCompleteSession({
       date: timer.sessionDate || getLocalDateString(),
       subject: timer.subject.trim() || 'General',
       topic: timer.topic.trim(),
-      minutes: Math.round(parsed),
+      minutes: exactMinutes,
       confidence: checkInConfidence,
     });
     setShowCheckIn(false);
@@ -438,8 +433,7 @@ export function FocusTimerView({
                   </h2>
                   <p className="text-xs text-[#665F54]">
                     {timer.subject}
-                    {timer.topic.trim() ? ` · ${timer.topic.trim()}` : ''} · Logged{' '}
-                    {formatClock(elapsedMs)}
+                    {timer.topic.trim() ? ` · ${timer.topic.trim()}` : ''}
                   </p>
                 </div>
               </div>
@@ -451,6 +445,28 @@ export function FocusTimerView({
               >
                 <X className="h-4 w-4" />
               </button>
+            </div>
+
+            {/* Locked read-only timer duration */}
+            <div className="neu-inset mt-4 flex items-center justify-between gap-3 px-4 py-3">
+              <div>
+                <div className="text-[11px] font-bold tracking-wider text-[#5A6772] uppercase">
+                  Timer Recorded (Locked)
+                </div>
+                <div className="mt-0.5 font-display text-xl font-semibold text-[#2B3A4A] tabular-nums">
+                  {formatDuration(exactMinutes)}
+                </div>
+              </div>
+              <div className="text-right">
+                <div className="rounded-lg bg-[#E3DCD0] px-2.5 py-1 text-xs font-bold text-[#2B3A4A] tabular-nums">
+                  {formatClock(capturedMs)}
+                </div>
+                {wasRoundedFromSeconds && (
+                  <div className="mt-1 text-[10px] font-medium text-[#665F54]">
+                    Saved as min 1m
+                  </div>
+                )}
+              </div>
             </div>
 
             <p className="mt-4 text-sm leading-relaxed font-medium text-[#2B3A4A]">
@@ -498,35 +514,6 @@ export function FocusTimerView({
               </div>
             </div>
 
-            {/* Editable rounded minutes */}
-            <div className="mt-5">
-              <label
-                htmlFor="checkin-minutes"
-                className="mb-1.5 flex items-center justify-between text-xs font-semibold tracking-wider text-[#5A6772] uppercase"
-              >
-                <span>Minutes to save</span>
-                <span className="font-normal tracking-normal text-[#827A6E] normal-case">
-                  {formatDuration(Number(checkInMinutes) || 0)}
-                </span>
-              </label>
-              <input
-                id="checkin-minutes"
-                type="number"
-                inputMode="numeric"
-                min={1}
-                max={MAX_MINUTES_PER_SESSION}
-                value={checkInMinutes}
-                onChange={(e) => {
-                  setCheckInMinutes(e.target.value);
-                  setCheckInError('');
-                }}
-                className="neu-input w-full px-4 py-2.5 text-sm font-semibold"
-              />
-              {checkInError && (
-                <p className="mt-1.5 text-xs font-medium text-[#A6563E]">{checkInError}</p>
-              )}
-            </div>
-
             <div className="mt-6 flex items-center justify-end gap-3">
               <button
                 type="button"
@@ -540,7 +527,7 @@ export function FocusTimerView({
                 onClick={handleSaveCheckIn}
                 className="neu-btn-terracotta cursor-pointer px-5 py-2.5 text-xs font-semibold"
               >
-                Save Session
+                Save {formatDuration(exactMinutes)}
               </button>
             </div>
           </div>

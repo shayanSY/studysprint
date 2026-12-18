@@ -1,6 +1,8 @@
 import {
+  Bell,
   BookOpen,
   Compass,
+  Database,
   History,
   LayoutDashboard,
   Plus,
@@ -13,6 +15,9 @@ interface HeaderProps {
   onTabChange: (tab: ActiveTab) => void;
   onAddSession: () => void;
   onStartTour: () => void;
+  onOpenNotifications: () => void;
+  onOpenDataModal: () => void;
+  unreadNotifications: number;
   totalSessions: number;
   streak: number;
   timerRunning: boolean;
@@ -24,6 +29,9 @@ export function Header({
   onTabChange,
   onAddSession,
   onStartTour,
+  onOpenNotifications,
+  onOpenDataModal,
+  unreadNotifications,
   totalSessions,
   streak,
   timerRunning,
@@ -125,16 +133,41 @@ export function Header({
               onClick={onStartTour}
               title="Launch interactive walkthrough"
               aria-label="Launch interactive walkthrough"
-              className="neu-btn flex cursor-pointer items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#2B3A4A] sm:px-3.5 sm:py-2.5"
+              className="neu-btn hidden cursor-pointer items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#2B3A4A] sm:flex sm:px-3.5 sm:py-2.5"
             >
               <Compass className="h-4 w-4 text-[#5F8467]" />
-              <span className="hidden sm:inline">Tour</span>
+              <span className="hidden lg:inline">Tour</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onOpenNotifications}
+              title="Notifications"
+              aria-label={`Open notifications${unreadNotifications > 0 ? ` (${unreadNotifications} unread)` : ''}`}
+              className="neu-btn relative flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl text-[#2B3A4A] sm:h-10 sm:w-10"
+            >
+              <Bell className="h-4 w-4" />
+              {unreadNotifications > 0 && (
+                <span className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#C26D53] px-1 text-[10px] leading-none font-bold text-[#FCFBF7] shadow-sm">
+                  {unreadNotifications > 9 ? '9+' : unreadNotifications}
+                </span>
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={onOpenDataModal}
+              title="Download, import, or delete your data"
+              aria-label="Manage your data"
+              className="neu-btn flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl text-[#2B3A4A] sm:h-10 sm:w-10"
+            >
+              <Database className="h-4 w-4 text-[#5A6772]" />
             </button>
 
             <button
               type="button"
               onClick={onAddSession}
-              className="neu-btn-terracotta flex cursor-pointer items-center gap-1.5 px-3.5 py-2 text-sm font-semibold sm:px-4 sm:py-2.5"
+              className="neu-btn-terracotta flex cursor-pointer items-center gap-1.5 px-3 py-2 text-sm font-semibold sm:px-4 sm:py-2.5"
             >
               <Plus className="h-4 w-4" strokeWidth={2.5} />
               <span className="hidden sm:inline">Log Session</span>
