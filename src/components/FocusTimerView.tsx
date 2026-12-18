@@ -285,8 +285,14 @@ export function FocusTimerView({
           </div>
 
           {/* Circular Neumorphic Dial */}
-          <div className="relative mt-6 flex h-60 w-60 items-center justify-center rounded-full bg-gradient-to-br from-[#F4F1EA] to-[#E6E0D5] shadow-[10px_10px_22px_rgba(191,182,166,0.68),-10px_-10px_22px_rgba(255,254,250,0.95)] sm:h-64 sm:w-64">
-            <div className="neu-inset flex h-52 w-52 items-center justify-center rounded-full sm:h-54 sm:w-54">
+          <div
+            className="relative mt-6 flex h-60 w-60 items-center justify-center bg-gradient-to-br from-[#F4F1EA] to-[#E6E0D5] shadow-[10px_10px_22px_rgba(191,182,166,0.68),-10px_-10px_22px_rgba(255,254,250,0.95)] sm:h-64 sm:w-64"
+            style={{ borderRadius: '9999px' }}
+          >
+            <div
+              className="neu-inset flex h-52 w-52 items-center justify-center sm:h-54 sm:w-54"
+              style={{ borderRadius: '9999px' }}
+            >
               <svg
                 className="absolute inset-0 h-full w-full -rotate-90 p-2"
                 viewBox="0 0 220 220"

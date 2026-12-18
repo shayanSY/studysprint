@@ -55,6 +55,7 @@ body {
 }
 
 /* Warm Neumorphic Surfaces */
+@layer components {
 .neu-card {
   background: linear-gradient(145deg, #F3F0E9, #ECE7DE);
   border-radius: 24px;
@@ -203,6 +204,7 @@ body {
 
 .neu-input::placeholder {
   color: #827A6E;
+}
 }
 
 /* Custom subtle scrollbars */
