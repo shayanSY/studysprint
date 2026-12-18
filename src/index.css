@@ -1,0 +1,265 @@
+@import "tailwindcss";
+
+@theme {
+  --color-cream: #F0ECE4;
+  --color-cream-soft: #F7F4EE;
+  --color-cream-deep: #E5DFD3;
+  --color-shadow-dark: #CFC7B8;
+  --color-shadow-light: #FCFBF7;
+
+  --color-terracotta: #C26D53;
+  --color-terracotta-dark: #A6563E;
+  --color-terracotta-soft: #E9CFC6;
+
+  --color-sage: #84A98C;
+  --color-sage-dark: #5F8467;
+  --color-sage-soft: #D3E1D6;
+
+  --color-navy: #2B3A4A;
+  --color-navy-soft: #3D5064;
+  --color-navy-muted: #5A6772;
+  --color-muted: #665F54;
+
+  --font-display: "Fraunces", Georgia, "Times New Roman", serif;
+  --font-sans: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+:root {
+  color-scheme: light;
+  --bg: #F0ECE4;
+  --shadow-light: #FCFBF7;
+  --shadow-dark: #D1C9BA;
+  --shadow-dark-strong: #C2B9A8;
+  --navy: #2B3A4A;
+  --terracotta: #C26D53;
+  --sage: #84A98C;
+}
+
+html,
+body {
+  background-color: var(--bg);
+  color: var(--navy);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  min-height: 100%;
+  overflow-x: hidden;
+}
+
+body {
+  background-image:
+    radial-gradient(circle at 12% 8%, rgba(252, 251, 247, 0.85) 0%, transparent 42%),
+    radial-gradient(circle at 88% 90%, rgba(194, 109, 83, 0.06) 0%, transparent 40%),
+    radial-gradient(circle at 80% 10%, rgba(132, 169, 140, 0.08) 0%, transparent 38%);
+  background-attachment: fixed;
+}
+
+/* Warm Neumorphic Surfaces */
+.neu-card {
+  background: linear-gradient(145deg, #F3F0E9, #ECE7DE);
+  border-radius: 24px;
+  box-shadow:
+    9px 9px 20px rgba(191, 182, 166, 0.62),
+    -9px -9px 20px rgba(255, 254, 250, 0.92);
+  border: 1px solid rgba(255, 254, 250, 0.55);
+}
+
+.neu-card-sm {
+  background: linear-gradient(145deg, #F3F0E9, #EDE8DF);
+  border-radius: 18px;
+  box-shadow:
+    6px 6px 14px rgba(191, 182, 166, 0.56),
+    -6px -6px 14px rgba(255, 254, 250, 0.88);
+  border: 1px solid rgba(255, 254, 250, 0.5);
+}
+
+.neu-inset {
+  background: #ECE7DD;
+  border-radius: 16px;
+  box-shadow:
+    inset 4px 4px 9px rgba(191, 182, 166, 0.65),
+    inset -4px -4px 9px rgba(255, 254, 250, 0.88);
+  border: 1px solid rgba(207, 199, 184, 0.25);
+}
+
+.neu-inset-sm {
+  background: #EBE6DC;
+  border-radius: 12px;
+  box-shadow:
+    inset 3px 3px 6px rgba(191, 182, 166, 0.62),
+    inset -3px -3px 6px rgba(255, 254, 250, 0.86);
+}
+
+.neu-btn {
+  background: linear-gradient(145deg, #F4F1EA, #E9E4DA);
+  border-radius: 14px;
+  box-shadow:
+    4px 4px 10px rgba(191, 182, 166, 0.62),
+    -4px -4px 10px rgba(255, 254, 250, 0.92);
+  border: 1px solid rgba(255, 254, 250, 0.6);
+  transition: transform 150ms ease, box-shadow 150ms ease, background 150ms ease, color 150ms ease;
+}
+
+.neu-btn:hover:not(:disabled) {
+  box-shadow:
+    5px 5px 12px rgba(191, 182, 166, 0.72),
+    -5px -5px 12px rgba(255, 254, 250, 0.96);
+  transform: translateY(-1px);
+}
+
+.neu-btn:active:not(:disabled) {
+  transform: translateY(0);
+  box-shadow:
+    inset 3px 3px 7px rgba(191, 182, 166, 0.7),
+    inset -3px -3px 7px rgba(255, 254, 250, 0.86);
+}
+
+.neu-btn-terracotta {
+  background: linear-gradient(145deg, #CB765C, #B66047);
+  color: #FCFBF7;
+  border-radius: 14px;
+  box-shadow:
+    5px 5px 12px rgba(166, 86, 62, 0.38),
+    -4px -4px 10px rgba(255, 254, 250, 0.85);
+  border: 1px solid rgba(255, 240, 232, 0.35);
+  transition: transform 150ms ease, box-shadow 150ms ease, filter 150ms ease;
+}
+
+.neu-btn-terracotta:hover:not(:disabled) {
+  filter: brightness(1.04);
+  transform: translateY(-1px);
+  box-shadow:
+    6px 6px 14px rgba(166, 86, 62, 0.44),
+    -4px -4px 12px rgba(255, 254, 250, 0.9);
+}
+
+.neu-btn-terracotta:active:not(:disabled) {
+  transform: translateY(0);
+  box-shadow:
+    inset 3px 3px 7px rgba(122, 57, 37, 0.48),
+    inset -2px -2px 5px rgba(226, 148, 123, 0.4);
+}
+
+.neu-btn-sage {
+  background: linear-gradient(145deg, #8FB397, #779C7F);
+  color: #FCFBF7;
+  border-radius: 14px;
+  box-shadow:
+    5px 5px 12px rgba(95, 132, 103, 0.35),
+    -4px -4px 10px rgba(255, 254, 250, 0.85);
+  border: 1px solid rgba(235, 247, 238, 0.35);
+  transition: transform 150ms ease, box-shadow 150ms ease, filter 150ms ease;
+}
+
+.neu-btn-sage:hover:not(:disabled) {
+  filter: brightness(1.04);
+  transform: translateY(-1px);
+}
+
+.neu-btn-navy {
+  background: linear-gradient(145deg, #334457, #23303E);
+  color: #F7F4EE;
+  border-radius: 14px;
+  box-shadow:
+    5px 5px 12px rgba(43, 58, 74, 0.35),
+    -4px -4px 10px rgba(255, 254, 250, 0.8);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  transition: transform 150ms ease, box-shadow 150ms ease, filter 150ms ease;
+}
+
+.neu-btn-navy:hover:not(:disabled) {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+
+.neu-pill-active {
+  background: linear-gradient(145deg, #334457, #243140);
+  color: #F7F4EE;
+  box-shadow:
+    4px 4px 10px rgba(43, 58, 74, 0.28),
+    -3px -3px 8px rgba(255, 254, 250, 0.85);
+}
+
+.neu-input {
+  background: #EBE6DC;
+  color: #2B3A4A;
+  border-radius: 14px;
+  box-shadow:
+    inset 3px 3px 7px rgba(191, 182, 166, 0.65),
+    inset -3px -3px 7px rgba(255, 254, 250, 0.88);
+  border: 1px solid transparent;
+  transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
+}
+
+.neu-input:focus {
+  outline: none;
+  border-color: rgba(194, 109, 83, 0.55);
+  background: #EFEBE2;
+  box-shadow:
+    inset 3px 3px 7px rgba(191, 182, 166, 0.55),
+    inset -3px -3px 7px rgba(255, 254, 250, 0.92),
+    0 0 0 3px rgba(194, 109, 83, 0.14);
+}
+
+.neu-input::placeholder {
+  color: #827A6E;
+}
+
+/* Custom subtle scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #ECE7DD;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #CEC6B8;
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #B9B0A0;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Crisp subtle entrance animation */
+@keyframes fadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-up {
+  animation: fadeSlideUp 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes modalIn {
+  from {
+    opacity: 0;
+    transform: scale(0.97) translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.animate-modal-in {
+  animation: modalIn 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
