@@ -22,7 +22,9 @@ A warm, minimal, **neumorphism-inspired** smart study planner built as a fronten
 ## Privacy & Sample Data
 
 - No personal data is collected or transmitted anywhere; all records stay in your browser’s `localStorage`.
-- On first load, the app starts empty with a friendly onboarding prompt and a **Load Sample Data** button that inserts purely fictional sample study sessions anchored to today.
+- On first load, Study Sprint asks for your first name (or nickname) and weekly study goal so alerts and progress feel personal.
+- Includes **three start options**: Log a Session, Load Sample Data (purely fictional sessions anchored to today), or **Try Walkthrough** (interactive live trial mode with step-by-step coach commentary).
+- Includes a live **Focus Timer** stopwatch: pick a subject & topic (e.g., Physics · Kinematics), start studying, and when you stop, it asks for your confidence rating (1–5) before saving directly to your history and dashboard.
 - No API keys, passwords, or secrets are used in this repository.
 
 ## Tech Stack, Libraries & AI Tools Used

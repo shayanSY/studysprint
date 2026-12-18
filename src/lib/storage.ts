@@ -1,10 +1,12 @@
-import type { StudySession } from '../types';
+import type { ActiveTimerState, StudySession, UserProfile } from '../types';
 import { DEFAULT_GOAL_HOURS, MAX_GOAL_HOURS, MIN_GOAL_HOURS } from './constants';
 import { isValidCalendarDate } from './dateUtils';
 
 const SESSIONS_KEY = 'study_sprint_sessions_v1';
 const GOAL_KEY = 'study_sprint_goal_v1';
 const CUSTOM_SUBJECTS_KEY = 'study_sprint_custom_subjects_v1';
+const PROFILE_KEY = 'study_sprint_profile_v1';
+const TIMER_KEY = 'study_sprint_active_timer_v1';
 
 function isValidSession(item: unknown): item is StudySession {
   if (!item || typeof item !== 'object') return false;
@@ -92,6 +94,73 @@ export function loadCustomSubjects(): string[] {
 export function saveCustomSubjects(subjects: string[]): void {
   try {
     localStorage.setItem(CUSTOM_SUBJECTS_KEY, JSON.stringify(subjects));
+  } catch {
+    // Ignore storage quota errors gracefully
+  }
+}
+
+export function loadUserProfile(): UserProfile {
+  try {
+    const raw = localStorage.getItem(PROFILE_KEY);
+    if (!raw) return { name: '', onboardingDone: false };
+    const parsed = JSON.parse(raw) as Partial<UserProfile>;
+    return {
+      name: typeof parsed.name === 'string' ? parsed.name.trim().slice(0, 40) : '',
+      onboardingDone: Boolean(parsed.onboardingDone),
+    };
+  } catch {
+    return { name: '', onboardingDone: false };
+  }
+}
+
+export function saveUserProfile(profile: UserProfile): void {
+  try {
+    localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
+  } catch {
+    // Ignore storage quota errors gracefully
+  }
+}
+
+export const DEFAULT_TIMER_STATE: ActiveTimerState = {
+  subject: 'Physics',
+  topic: '',
+  status: 'idle',
+  startedAt: null,
+  accumulatedMs: 0,
+  sessionDate: null,
+};
+
+export function loadTimerState(): ActiveTimerState {
+  try {
+    const raw = localStorage.getItem(TIMER_KEY);
+    if (!raw) return DEFAULT_TIMER_STATE;
+    const parsed = JSON.parse(raw) as Partial<ActiveTimerState>;
+    const validStatus =
+      parsed.status === 'running' || parsed.status === 'paused' || parsed.status === 'idle'
+        ? parsed.status
+        : 'idle';
+    return {
+      subject:
+        typeof parsed.subject === 'string' && parsed.subject.trim()
+          ? parsed.subject.trim()
+          : 'Physics',
+      topic: typeof parsed.topic === 'string' ? parsed.topic : '',
+      status: validStatus,
+      startedAt: typeof parsed.startedAt === 'number' ? parsed.startedAt : null,
+      accumulatedMs:
+        typeof parsed.accumulatedMs === 'number' && parsed.accumulatedMs >= 0
+          ? parsed.accumulatedMs
+          : 0,
+      sessionDate: typeof parsed.sessionDate === 'string' ? parsed.sessionDate : null,
+    };
+  } catch {
+    return DEFAULT_TIMER_STATE;
+  }
+}
+
+export function saveTimerState(state: ActiveTimerState): void {
+  try {
+    localStorage.setItem(TIMER_KEY, JSON.stringify(state));
   } catch {
     // Ignore storage quota errors gracefully
   }

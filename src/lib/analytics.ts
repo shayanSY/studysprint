@@ -41,7 +41,8 @@ function calculateStreak(sessions: StudySession[], todayStr: string): number {
 export function computeDashboardMetrics(
   sessions: StudySession[],
   goalHours: number,
-  todayStr: string = getLocalDateString()
+  todayStr: string = getLocalDateString(),
+  userName: string = ''
 ): DashboardMetrics {
   const { start: weekStartStr, end: weekEndStr, dates: weekDates } = getLast7DaysRange(todayStr);
   const weekDateSet = new Set(weekDates);
@@ -169,6 +170,7 @@ export function computeDashboardMetrics(
     remainingHours,
     progressPercent,
     todayStr,
+    userName: userName.trim(),
   });
 
   return {
@@ -205,6 +207,7 @@ function buildSmartAlerts(params: {
   remainingHours: number;
   progressPercent: number;
   todayStr: string;
+  userName: string;
 }): SmartAlert[] {
   const {
     sessions,
@@ -215,9 +218,14 @@ function buildSmartAlerts(params: {
     goalHours,
     remainingHours,
     progressPercent,
+    userName,
   } = params;
 
   if (sessions.length === 0) return [];
+
+  const first = userName ? userName.split(/\s+/)[0] : '';
+  const lead = (sentence: string) =>
+    first ? `${first}, ${sentence.charAt(0).toLowerCase()}${sentence.slice(1)}` : sentence;
 
   const alerts: SmartAlert[] = [];
 
@@ -242,7 +250,9 @@ function buildSmartAlerts(params: {
       tone: 'terracotta',
       category: 'inactivity',
       title: `Revise ${primary.subject}`,
-      message: `You haven’t studied ${primary.subject} for ${primary.daysSinceLastStudied} ${dayWord}. Time to revise it!`,
+      message: lead(
+        `You haven’t studied ${primary.subject} for ${primary.daysSinceLastStudied} ${dayWord}. Time to revise it!`
+      ),
       meta: extraNote.trim(),
       actionLabel: `Log ${primary.subject}`,
       actionType: 'log-subject',
@@ -254,7 +264,9 @@ function buildSmartAlerts(params: {
       tone: 'sage',
       category: 'positive',
       title: 'Great subject balance',
-      message: 'Every subject you track was revised in the last 2 days.',
+      message: first
+        ? `Nice work, ${first}! Every subject you track was revised in the last 2 days.`
+        : 'Every subject you track was revised in the last 2 days.',
       meta: `Tracking ${subjectStats.length} active ${subjectStats.length === 1 ? 'subject' : 'subjects'}.`,
       actionLabel: 'Log session',
       actionType: 'log-any',
@@ -270,7 +282,7 @@ function buildSmartAlerts(params: {
       tone: 'navy',
       category: 'goal',
       title: 'Weekly target check-in',
-      message: `You’re ${formatHours(remainingHours)} short of this week’s target.`,
+      message: lead(`You’re ${formatHours(remainingHours)} short of this week’s target.`),
       meta: `${formatHoursCompact(weeklyHours)} of ${formatHoursCompact(goalHours)} logged (${progressPercent}%). Try ~${pacePerDay} min/day over the next 3 days.`,
       actionLabel: 'Add session',
       actionType: 'log-any',
@@ -282,10 +294,11 @@ function buildSmartAlerts(params: {
       tone: 'sage',
       category: 'positive',
       title: 'Weekly goal reached!',
-      message:
+      message: lead(
         surplus > 0
           ? `You crushed your ${formatHours(goalHours)} target by ${formatHours(surplus)}.`
-          : `You hit your exact ${formatHours(goalHours)} study goal for the last 7 days.`,
+          : `You hit your exact ${formatHours(goalHours)} study goal for the last 7 days.`
+      ),
       meta: 'Consider raising next week’s target slightly to keep stretching.',
       actionLabel: 'Adjust goal',
       actionType: 'edit-goal',
@@ -300,7 +313,9 @@ function buildSmartAlerts(params: {
         tone: 'terracotta',
         category: 'confidence',
         title: `Boost ${weakestSubject.subject}`,
-        message: `${weakestSubject.subject} has your lowest confidence at ${weakestSubject.avgConfidence.toFixed(1)}/5.`,
+        message: first
+          ? `${first}, ${weakestSubject.subject} has your lowest confidence at ${weakestSubject.avgConfidence.toFixed(1)}/5.`
+          : `${weakestSubject.subject} has your lowest confidence at ${weakestSubject.avgConfidence.toFixed(1)}/5.`,
         meta: 'A short 25-minute active-recall session can lift this quickly.',
         actionLabel: `Practice ${weakestSubject.subject}`,
         actionType: 'log-subject',
@@ -312,7 +327,9 @@ function buildSmartAlerts(params: {
         tone: 'sage',
         category: 'positive',
         title: 'Strong confidence trend',
-        message: `All subjects average ${weakestSubject.avgConfidence.toFixed(1)}/5 or higher — keep it up!`,
+        message: first
+          ? `${first}, all subjects average ${weakestSubject.avgConfidence.toFixed(1)}/5 or higher — keep it up!`
+          : `All subjects average ${weakestSubject.avgConfidence.toFixed(1)}/5 or higher — keep it up!`,
         meta: `Lowest score is ${weakestSubject.subject} (${weakestSubject.avgConfidence.toFixed(1)}/5).`,
       });
     }

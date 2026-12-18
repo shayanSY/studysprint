@@ -20,7 +20,24 @@ export interface StudySessionDraft {
   confidence: ConfidenceLevel;
 }
 
-export type ActiveTab = 'dashboard' | 'history';
+export type ActiveTab = 'dashboard' | 'timer' | 'history';
+
+export interface UserProfile {
+  name: string;
+  onboardingDone: boolean;
+}
+
+export interface ActiveTimerState {
+  subject: string;
+  topic: string;
+  status: 'idle' | 'running' | 'paused';
+  /** Timestamp (ms) when current running segment began */
+  startedAt: number | null;
+  /** Elapsed milliseconds accumulated before current segment */
+  accumulatedMs: number;
+  /** Date string (YYYY-MM-DD) when the session was originally started */
+  sessionDate: string | null;
+}
 
 export type DateRangePreset = 'all' | '7d' | '30d' | 'custom';
 

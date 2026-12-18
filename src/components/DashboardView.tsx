@@ -6,6 +6,7 @@ import {
   Clock,
   Pencil,
   Target,
+  Timer,
 } from 'lucide-react';
 import {
   Bar,
@@ -27,9 +28,12 @@ import { SmartAlertsPanel } from './SmartAlertsPanel';
 import { SessionItem } from './SessionItem';
 
 interface DashboardViewProps {
+  userName: string;
   metrics: DashboardMetrics;
   recentSessions: StudySession[];
+  onEditName: () => void;
   onEditGoal: () => void;
+  onOpenTimer: () => void;
   onAlertAction: (alert: SmartAlert) => void;
   onLogSubject: (subject: string) => void;
   onViewHistory: () => void;
@@ -102,9 +106,12 @@ function DailyTooltip({
 }
 
 export function DashboardView({
+  userName,
   metrics,
   recentSessions,
+  onEditName,
   onEditGoal,
+  onOpenTimer,
   onAlertAction,
   onLogSubject,
   onViewHistory,
@@ -112,6 +119,7 @@ export function DashboardView({
   onDeleteSession,
 }: DashboardViewProps) {
   const [chartScope, setChartScope] = useState<'7d' | 'all'>('7d');
+  const firstName = userName ? userName.split(/\s+/)[0] : '';
 
   const chartData = metrics.subjectStats
     .map((s) => ({
@@ -133,6 +141,33 @@ export function DashboardView({
 
   return (
     <div className="animate-fade-up space-y-6 sm:space-y-7">
+      {/* Subtle personalized greeting bar */}
+      <div className="flex flex-wrap items-center justify-between gap-3 px-1">
+        <div className="flex items-center gap-2.5">
+          <h1 className="font-display text-2xl font-semibold text-[#2B3A4A] sm:text-3xl">
+            {firstName ? `Welcome back, ${firstName}` : 'Your Study Dashboard'}
+          </h1>
+          <button
+            type="button"
+            onClick={onEditName}
+            title="Edit your name"
+            aria-label="Edit your name"
+            className="neu-btn flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg text-[#665F54] hover:text-[#2B3A4A]"
+          >
+            <Pencil className="h-3.5 w-3.5" />
+          </button>
+        </div>
+
+        <button
+          type="button"
+          onClick={onOpenTimer}
+          className="neu-btn flex cursor-pointer items-center gap-2 px-3.5 py-2 text-xs font-semibold text-[#2B3A4A]"
+        >
+          <Timer className="h-4 w-4 text-[#C26D53]" />
+          Start Focus Timer
+        </button>
+      </div>
+
       {/* Dynamic Smart Alerts (F6) */}
       <SmartAlertsPanel alerts={metrics.alerts} onAlertAction={onAlertAction} />
 

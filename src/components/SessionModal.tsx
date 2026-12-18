@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { Calendar, Check, Clock, Plus, X } from 'lucide-react';
+import { Calendar, Check, Clock, Plus, Timer, X } from 'lucide-react';
 import type { ConfidenceLevel, StudySession } from '../types';
 import {
   CONFIDENCE_LABELS,
@@ -24,6 +24,7 @@ interface SessionModalProps {
     minutes: number;
     confidence: ConfidenceLevel;
   }) => void;
+  onSwitchToTimer?: (subject: string, topic: string) => void;
   onClose: () => void;
 }
 
@@ -43,6 +44,7 @@ export function SessionModal({
   customSubjects,
   onAddCustomSubject,
   onSave,
+  onSwitchToTimer,
   onClose,
 }: SessionModalProps) {
   const todayStr = getLocalDateString();
@@ -454,20 +456,34 @@ export function SessionModal({
           </div>
 
           {/* Submit row */}
-          <div className="flex items-center justify-end gap-3 border-t border-[#DCD4C6]/65 pt-4">
-            <button
-              type="button"
-              onClick={onClose}
-              className="neu-btn cursor-pointer px-4 py-2.5 text-sm font-semibold text-[#2B3A4A]"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              className="neu-btn-terracotta cursor-pointer px-6 py-2.5 text-sm font-semibold"
-            >
-              {editingSession ? 'Save Changes' : 'Save Session'}
-            </button>
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#DCD4C6]/65 pt-4">
+            {!editingSession && onSwitchToTimer ? (
+              <button
+                type="button"
+                onClick={() => onSwitchToTimer(subject || 'Physics', topic)}
+                className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-semibold text-[#5F8467] underline-offset-4 hover:text-[#4C7055] hover:underline"
+              >
+                <Timer className="h-3.5 w-3.5" />
+                Start live timer instead
+              </button>
+            ) : (
+              <span />
+            )}
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={onClose}
+                className="neu-btn cursor-pointer px-4 py-2.5 text-sm font-semibold text-[#2B3A4A]"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="neu-btn-terracotta cursor-pointer px-6 py-2.5 text-sm font-semibold"
+              >
+                {editingSession ? 'Save Changes' : 'Save Session'}
+              </button>
+            </div>
           </div>
         </form>
       </div>
