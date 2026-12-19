@@ -3,6 +3,7 @@ import {
   AlertCircle,
   ArrowRight,
   BarChart3,
+  CheckCircle2,
   Clock,
   Pencil,
   Target,
@@ -296,7 +297,7 @@ export function DashboardView({
           </div>
         </article>
 
-        {/* Weakest Subject (lowest average confidence) */}
+        {/* Weakest Subject (lowest average confidence, only if < 4) */}
         <article className="neu-card flex flex-col justify-between p-5 sm:p-6">
           <div className="flex items-start justify-between gap-2">
             <div>
@@ -304,11 +305,23 @@ export function DashboardView({
                 Weakest Subject
               </div>
               <div className="mt-0.5 text-[11px] font-medium text-[#827A6E]">
-                Lowest avg confidence
+                {metrics.weakestSubject
+                  ? 'Lowest avg confidence'
+                  : 'Confidence check'}
               </div>
             </div>
-            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#E9CFC6] text-[#A6563E]">
-              <AlertCircle className="h-5 w-5" />
+            <div
+              className={`flex h-10 w-10 items-center justify-center rounded-2xl ${
+                metrics.subjectStats.length > 0 && !metrics.weakestSubject
+                  ? 'bg-[#D3E1D6] text-[#4C7055]'
+                  : 'bg-[#E9CFC6] text-[#A6563E]'
+              }`}
+            >
+              {metrics.subjectStats.length > 0 && !metrics.weakestSubject ? (
+                <CheckCircle2 className="h-5 w-5" />
+              ) : (
+                <AlertCircle className="h-5 w-5" />
+              )}
             </div>
           </div>
 
@@ -353,6 +366,23 @@ export function DashboardView({
                   Revise now
                   <ArrowRight className="h-3.5 w-3.5" />
                 </button>
+              </div>
+            </>
+          ) : metrics.subjectStats.length > 0 ? (
+            <>
+              <div className="mt-4">
+                <div className="font-display text-2xl leading-tight font-semibold tracking-tight text-[#4C7055]">
+                  Everything is good.
+                </div>
+                <p className="mt-1.5 text-sm leading-relaxed text-[#5F5A52]">
+                  {metrics.subjectStats.every((s) => s.avgConfidence === 5)
+                    ? 'You don’t have any weakest subject currently.'
+                    : 'Your progress is good.'}
+                </p>
+              </div>
+
+              <div className="mt-4 border-t border-[#DCD4C6]/60 pt-3 text-xs font-medium text-[#4C7055]">
+                All subjects at 4.0/5 confidence or higher
               </div>
             </>
           ) : (

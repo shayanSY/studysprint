@@ -207,7 +207,7 @@ export function computeDashboardMetrics(
     }))
     .sort((a, b) => b.weeklyMinutes - a.weeklyMinutes || b.totalMinutes - a.totalMinutes);
 
-  const weakestSubject =
+  const lowestConfidenceSubject =
     subjectStats.length > 0
       ? [...subjectStats].sort(
           (a, b) =>
@@ -215,6 +215,12 @@ export function computeDashboardMetrics(
             a.totalMinutes - b.totalMinutes ||
             b.daysSinceLastStudied - a.daysSinceLastStudied
         )[0]
+      : null;
+
+  // Rule: if every subject has average confidence >= 4, there is no weakest subject.
+  const weakestSubject =
+    lowestConfidenceSubject && lowestConfidenceSubject.avgConfidence < 4
+      ? lowestConfidenceSubject
       : null;
 
   const strongestSubject =
@@ -429,32 +435,31 @@ function buildSmartAlerts(params: {
 
   // 3. Lowest confidence / weakest subject alert
   if (weakestSubject) {
-    if (weakestSubject.avgConfidence < 3.5) {
-      alerts.push({
-        id: `weak-${weakestSubject.key}-${weakestSubject.avgConfidence}`,
-        tone: 'terracotta',
-        category: 'confidence',
-        title: `Boost ${weakestSubject.subject}`,
-        message: first
-          ? `${first}, ${weakestSubject.subject} has your lowest confidence at ${weakestSubject.avgConfidence.toFixed(1)}/5.`
-          : `${weakestSubject.subject} has your lowest confidence at ${weakestSubject.avgConfidence.toFixed(1)}/5.`,
-        meta: 'A short 25-minute active-recall session can lift this quickly.',
-        actionLabel: `Practice ${weakestSubject.subject}`,
-        actionType: 'log-subject',
-        actionSubject: weakestSubject.subject,
-      });
-    } else {
-      alerts.push({
-        id: `confidence-strong-${weakestSubject.key}`,
-        tone: 'sage',
-        category: 'positive',
-        title: 'Strong confidence trend',
-        message: first
-          ? `${first}, all subjects average ${weakestSubject.avgConfidence.toFixed(1)}/5 or higher — keep it up!`
-          : `All subjects average ${weakestSubject.avgConfidence.toFixed(1)}/5 or higher — keep it up!`,
-        meta: `Lowest score is ${weakestSubject.subject} (${weakestSubject.avgConfidence.toFixed(1)}/5).`,
-      });
-    }
+    alerts.push({
+      id: `weak-${weakestSubject.key}-${weakestSubject.avgConfidence}`,
+      tone: 'terracotta',
+      category: 'confidence',
+      title: `Boost ${weakestSubject.subject}`,
+      message: first
+        ? `${first}, ${weakestSubject.subject} has your lowest confidence at ${weakestSubject.avgConfidence.toFixed(1)}/5.`
+        : `${weakestSubject.subject} has your lowest confidence at ${weakestSubject.avgConfidence.toFixed(1)}/5.`,
+      meta: 'A short 25-minute active-recall session can lift this quickly.',
+      actionLabel: `Practice ${weakestSubject.subject}`,
+      actionType: 'log-subject',
+      actionSubject: weakestSubject.subject,
+    });
+  } else if (subjectStats.length > 0) {
+    const allPerfect = subjectStats.every((s) => s.avgConfidence === 5);
+    alerts.push({
+      id: allPerfect ? 'confidence-perfect' : 'confidence-strong-all',
+      tone: 'sage',
+      category: 'positive',
+      title: 'Everything is good',
+      message: allPerfect
+        ? 'Everything is good. You don’t have any weakest subject currently.'
+        : 'Everything is good. Your progress is good.',
+      meta: 'Every subject has an average confidence of 4.0/5 or higher.',
+    });
   }
 
   return alerts;

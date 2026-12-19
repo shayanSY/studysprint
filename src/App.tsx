@@ -266,10 +266,13 @@ export function App() {
   };
 
   // Tour / Walkthrough handlers
+  const preTourNotificationsRef = useRef<AppNotification[] | null>(null);
+
   const handleStartTour = () => {
     if (!profile.onboardingDone) {
       setProfile((prev) => ({ ...prev, onboardingDone: true }));
     }
+    preTourNotificationsRef.current = notifications;
     if (sessions.length === 0) {
       preTourSessionsRef.current = [];
       setTourUsedTempData(true);
@@ -289,42 +292,34 @@ export function App() {
     setActiveTab(TOUR_STEPS[clamped].tab);
   };
 
-  const handleTourKeepData = () => {
+  const handleTourFinish = () => {
+    // Always remove temporary sample data once the guided tour ends.
+    const shouldClearTemp = tourUsedTempData;
+    const restoredSessions = shouldClearTemp ? [] : (preTourSessionsRef.current ?? sessions);
+    const restoredNotifications = shouldClearTemp
+      ? (preTourNotificationsRef.current ?? [])
+      : notifications;
+
     setTourOpen(false);
     setTourUsedTempData(false);
     preTourSessionsRef.current = null;
-    saveSessions(sessions);
-    saveNotifications(notifications);
+    preTourNotificationsRef.current = null;
+
+    if (shouldClearTemp) {
+      setSessions(restoredSessions);
+      setNotifications(restoredNotifications);
+      saveSessions(restoredSessions);
+      saveNotifications(restoredNotifications);
+    }
     setActiveTab('dashboard');
     showToast(
-      firstName
-        ? `Sample data kept — have fun exploring, ${firstName}!`
-        : 'Sample data kept — explore freely!',
+      shouldClearTemp
+        ? firstName
+          ? `Tour finished, ${firstName}! Sample data cleared for a clean start.`
+          : 'Tour finished! Sample data cleared for a clean start.'
+        : 'Tour finished!',
       'sage'
     );
-  };
-
-  const handleTourStartFresh = () => {
-    const restored = tourUsedTempData ? [] : (preTourSessionsRef.current ?? []);
-    setTourOpen(false);
-    setTourUsedTempData(false);
-    preTourSessionsRef.current = null;
-    setSessions(restored);
-    saveSessions(restored);
-    if (restored.length === 0) {
-      setNotifications([]);
-      saveNotifications([]);
-    }
-    setActiveTab('dashboard');
-    showToast('Ready for a fresh start!', 'navy');
-  };
-
-  const handleTourClose = () => {
-    if (tourUsedTempData) {
-      handleTourStartFresh();
-      return;
-    }
-    setTourOpen(false);
   };
 
   // Session modal handlers
@@ -748,9 +743,8 @@ export function App() {
           userName={profile.name}
           onPrev={() => handleTourStepChange(tourStep - 1)}
           onNext={() => handleTourStepChange(tourStep + 1)}
-          onKeepData={handleTourKeepData}
-          onStartFresh={handleTourStartFresh}
-          onClose={handleTourClose}
+          onFinish={handleTourFinish}
+          onClose={handleTourFinish}
         />
       )}
 

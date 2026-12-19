@@ -52,7 +52,7 @@ export function Header({
               <BookOpen className="h-5 w-5 text-[#E8A58F]" strokeWidth={2.2} />
             </div>
             <span className="font-display text-lg leading-tight font-semibold tracking-tight text-[#2B3A4A] sm:text-xl">
-              Study Sprint
+              StudySprint
             </span>
           </button>
 

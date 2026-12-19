@@ -55,8 +55,8 @@ export const TOUR_STEPS: TourStep[] = [
     tab: 'dashboard',
     title: 'You’re ready to sprint!',
     comment:
-      'This walkthrough used fictional sample data so you could test everything safely. Keep it to play around more, or clear it for a clean start.',
-    tryIt: 'Pick one option below — your name and weekly goal are kept either way.',
+      'That wraps up the tour! When you finish, the fictional sample data from this walkthrough is removed automatically so your workspace starts clean.',
+    tryIt: 'Click "Finish Tour" below — your name and weekly goal stay saved.',
   },
 ];
 
@@ -65,8 +65,7 @@ interface WalkthroughGuideProps {
   userName: string;
   onPrev: () => void;
   onNext: () => void;
-  onKeepData: () => void;
-  onStartFresh: () => void;
+  onFinish: () => void;
   onClose: () => void;
 }
 
@@ -75,8 +74,7 @@ export function WalkthroughGuide({
   userName,
   onPrev,
   onNext,
-  onKeepData,
-  onStartFresh,
+  onFinish,
   onClose,
 }: WalkthroughGuideProps) {
   const step = TOUR_STEPS[stepIndex] ?? TOUR_STEPS[0];
@@ -134,20 +132,21 @@ export function WalkthroughGuide({
 
         {/* Controls */}
         {isLast ? (
-          <div className="mt-4 grid grid-cols-2 gap-2.5">
+          <div className="mt-4 flex items-center justify-between gap-2">
             <button
               type="button"
-              onClick={onStartFresh}
-              className="cursor-pointer rounded-xl bg-[#3A4D61] px-3 py-2.5 text-xs font-semibold text-[#F7F4EE] transition hover:bg-[#465C73]"
+              onClick={onPrev}
+              className="inline-flex cursor-pointer items-center gap-1 rounded-xl bg-[#384B5E] px-3.5 py-2.5 text-xs font-semibold text-[#F7F4EE] transition hover:bg-[#44596F]"
             >
-              Start Fresh
+              <ArrowLeft className="h-3.5 w-3.5" />
+              Back
             </button>
             <button
               type="button"
-              onClick={onKeepData}
-              className="cursor-pointer rounded-xl bg-[#C26D53] px-3 py-2.5 text-xs font-semibold text-[#FCFBF7] transition hover:bg-[#CE795E]"
+              onClick={onFinish}
+              className="cursor-pointer rounded-xl bg-[#84A98C] px-5 py-2.5 text-xs font-bold text-[#1F2D3A] transition hover:brightness-105"
             >
-              Keep Sample Data
+              Finish Tour
             </button>
           </div>
         ) : (
