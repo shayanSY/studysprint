@@ -76,7 +76,7 @@ export function EmptyState({
               <Sparkles className="h-6 w-6 text-[#E6A38C]" strokeWidth={2} />
             </div>
             <h1 className="font-display text-3xl font-semibold tracking-tight text-[#2B3A4A] sm:text-4xl">
-              Welcome to Study Sprint
+              Welcome to StudySprint
             </h1>
             <p className="mx-auto mt-2.5 max-w-md text-sm leading-relaxed text-[#5F5A52]">
               Quick 10-second setup so your dashboard, alerts, and progress bar are tailored to
@@ -168,7 +168,7 @@ export function EmptyState({
                 type="submit"
                 className="neu-btn-terracotta flex w-full cursor-pointer items-center justify-center gap-2 px-6 py-3 text-sm font-semibold"
               >
-                Continue to Study Sprint
+                Continue to StudySprint
                 <ArrowRight className="h-4 w-4" />
               </button>
               <button

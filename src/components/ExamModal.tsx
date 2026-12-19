@@ -3,6 +3,7 @@ import { CalendarClock, Check, Plus, X } from 'lucide-react';
 import type { ExamItem } from '../types';
 import { getSubjectColor, normalizeSubjectKey, PRESET_SUBJECTS } from '../lib/constants';
 import { getLocalDateString, isValidCalendarDate } from '../lib/dateUtils';
+import { ExamDatePicker } from './ExamDatePicker';
 
 interface ExamModalProps {
   open: boolean;
@@ -177,16 +178,13 @@ export function ExamModal({
             >
               Exam Date *
             </label>
-            <input
-              id="exam-date"
-              type="date"
-              min={todayStr}
+            <ExamDatePicker
               value={date}
-              onChange={(e) => {
-                setDate(e.target.value);
+              minDate={todayStr}
+              onChange={(nextIso) => {
+                setDate(nextIso);
                 setError('');
               }}
-              className="neu-input w-full px-4 py-2.5 text-sm font-medium"
             />
           </div>
 

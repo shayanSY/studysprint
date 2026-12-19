@@ -109,7 +109,7 @@ export function DataModal({
                 Manage Your Data
               </h2>
               <p className="text-xs text-[#665F54]">
-                Back up, transfer between devices, or reset Study Sprint
+                Back up, transfer between devices, or reset StudySprint
               </p>
             </div>
           </div>
@@ -221,7 +221,7 @@ export function DataModal({
                 setPasteText(e.target.value);
                 setError('');
               }}
-              placeholder='Paste your Study Sprint backup JSON here...'
+              placeholder='Paste your StudySprint backup JSON here...'
               className="neu-input w-full resize-none px-3.5 py-2.5 font-mono text-xs"
             />
 

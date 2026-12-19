@@ -723,7 +723,7 @@ export function App() {
 
       {/* Subtle footer */}
       <footer className="hidden border-t border-[#DCD4C6]/60 py-5 text-center text-xs text-[#736B5E] md:block">
-        Study Sprint · Saved locally in your browser · No account or server required
+        StudySprint · Saved locally in your browser · No account or server required
       </footer>
 
       {/* Notifications Column Drawer */}
